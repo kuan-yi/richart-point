@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="今天切哪個">
+<meta name="theme-color" content="#d9a7a3">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Richart 今天切哪個</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 精緻的個人小工具，結論先講
+   IDEA: 一張玫瑰色桌面上的票券收據：齒邊、撕線、封蠟
+   PICTURE: 查一筆的結論票券；今天頁的轉盤停在最划算的方案
+   COLOUR and TYPE: 玫瑰底、米白紙、酒紅 #9e1b22；Noto Serif TC＋Bodoni Moda 數字＋Noto Sans TC
+   LAYOUT: 單欄票券、底部浮動分頁 */
+:root{--bg:#d9a7a3;--bg2:#c98580;--paper:#f7f5f2;--ink:#1d1a19;--red:#9e1b22;--tint:#f3e4e1;--mute:#7c7270;--line:#e3d9d6}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+.bgf{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 10% 15%,var(--bg2) 0 70px,transparent 130px),radial-gradient(circle at 94% 32%,var(--bg2) 0 60px,transparent 120px),radial-gradient(circle at 6% 80%,var(--bg2) 0 80px,transparent 140px),radial-gradient(circle at 96% 90%,var(--bg2) 0 70px,transparent 130px);filter:blur(8px);opacity:.75}
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.28;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .35 0 0 0 0 .33 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.wrap{position:relative;max-width:460px;margin:0 auto;padding:18px 16px 110px}
+.top{display:flex;justify-content:space-between;align-items:center;font:700 12px/1 "Noto Sans TC",sans-serif;letter-spacing:.05em;color:#4a2b2a;padding:0 4px}
+.gear{border:0;background:rgba(255,255,255,.45);border-radius:999px;padding:8px 12px;font-size:12px;font-weight:500}
+.exp{font-size:11px;color:#5b3a39;margin:8px 4px 0}
+.exp.warn{color:var(--red);font-weight:700}
+.tk{position:relative;background:var(--paper);padding:30px 20px 30px;margin-top:16px;filter:drop-shadow(0 12px 20px rgba(60,20,20,.2));--s:8px;
+ -webkit-mask:radial-gradient(circle var(--s) at 50% 0,#0000 98%,#000) 0 0/calc(var(--s)*2.4) 51% repeat-x,radial-gradient(circle var(--s) at 50% 100%,#0000 98%,#000) 0 100%/calc(var(--s)*2.4) 51% repeat-x;
+ mask:radial-gradient(circle var(--s) at 50% 0,#0000 98%,#000) 0 0/calc(var(--s)*2.4) 51% repeat-x,radial-gradient(circle var(--s) at 50% 100%,#0000 98%,#000) 0 100%/calc(var(--s)*2.4) 51% repeat-x}
+.seal{position:absolute;right:16px;top:16px;width:34px;height:34px;opacity:.95}
+.tear{position:relative;margin:20px -20px;height:18px}
+.tear::before{content:"";position:absolute;left:16px;right:16px;top:50%;border-top:2px dotted #cfc4c1}
+.tear i{position:absolute;top:0;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.tear i:first-child{left:-9px}.tear i:last-child{right:-9px}
+.lbl{font-size:12px;color:var(--mute)}
+.h1{font:900 24px/1.25 "Noto Serif TC","Noto Serif CJK TC",serif;margin:0}
+.field{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;margin-top:12px}
+.field label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--ink);background:#fff;padding:0 10px;min-height:48px}
+.field input{border:0;outline:0;background:none;font:16px "Noto Sans TC",sans-serif;width:100%;color:var(--ink);padding:0}
+.field svg{flex:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid #cdbfbb;background:var(--paper);border-radius:999px;padding:7px 12px;font-size:13px;min-height:36px;white-space:nowrap}
+.chip.cat{background:var(--tint);border-color:var(--tint)}
+.chips-t{font-size:11px;color:var(--mute);margin:12px 0 4px}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:baseline}
+.step .n{font:700 11px "Noto Sans TC",sans-serif;color:var(--mute)}
+.step .t{font:900 26px/1.25 "Noto Serif TC","Noto Serif CJK TC",serif}
+.step .t em{font-style:normal;color:var(--red)}
+.step .s{grid-column:2;font-size:13px;color:var(--mute);margin-top:2px}
+.big{display:flex;align-items:baseline;gap:10px;margin:14px 0 0 48px}
+.big b{font:500 46px/1 "Bodoni Moda","Noto Serif CJK TC",serif;color:var(--red)}
+.big span{font-size:14px}
+.warnl{display:flex;gap:8px;align-items:flex-start;margin-top:16px;background:var(--tint);padding:10px 12px;font-size:13px;line-height:1.55}
+.warnl b{color:var(--red)}
+.tip{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.6}
+details{margin-top:12px;font-size:13px}
+summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
+.cmp{width:100%;border-collapse:collapse;margin-top:6px}
+.cmp td{padding:6px 0;border-bottom:1px solid var(--line)}
+.cmp td:last-child{text-align:right;font-family:"Bodoni Moda","Noto Serif CJK TC",serif;font-size:15px;white-space:nowrap}
+.ft{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}
+.ft .msg{font-size:12px;color:var(--red)}
+.btn{min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:700;white-space:nowrap}
+.btn.ghost{background:none;border:1.5px solid var(--ink);color:var(--ink)}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.it small{display:block;font-size:11px;color:var(--mute)}
+.it .m{font-family:"Bodoni Moda","Noto Serif CJK TC",serif;font-size:16px;white-space:nowrap}
+.x{border:0;background:none;font-size:20px;color:var(--mute);width:40px;height:40px}
+.tot{display:flex;justify-content:space-between;font-weight:700;margin-top:10px}
+.stage{position:relative;width:min(280px,82vw);aspect-ratio:1;margin:8px auto 0}
+.ptr{position:absolute;left:50%;top:-12px;margin-left:-8px;width:16px;height:22px;z-index:5}
+.wheel{position:absolute;inset:0;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 6px var(--paper),0 0 0 7px #d8cbc8,0 12px 24px rgba(60,20,20,.25)}
+.wheel.spin{transition:transform .9s cubic-bezier(.15,.85,.25,1)}
+.seg{position:absolute;inset:0;border-radius:50%}
+.sl{position:absolute;left:50%;top:50%;width:0;height:0}
+.sl span{position:absolute;left:-44px;width:88px;text-align:center;color:#fff;font:700 13px/1.2 "Noto Sans TC",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.hub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--paper);box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:4;display:grid;place-items:center;pointer-events:none}
+.res{text-align:center;margin-top:16px}
+.res .t{font:900 30px/1.2 "Noto Serif TC","Noto Serif CJK TC",serif;color:var(--red)}
+.res .s{font-size:14px}
+.bars{display:grid;gap:7px;margin-top:6px}
+.bar{display:grid;grid-template-columns:4.6em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px}
+.bar .tr{height:8px;background:var(--tint);border-radius:4px;overflow:hidden}
+.bar .tr i{display:block;height:100%;background:#cfa9a5;border-radius:4px}
+.bar.best{font-weight:700}.bar.best .tr i{background:var(--red)}
+.bar .v{text-align:right;white-space:nowrap}
+.miss{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.6}
+.pn{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.pn .t{font:900 32px/1.15 "Noto Serif TC","Noto Serif CJK TC",serif}
+.pn .r{font:500 36px/1 "Bodoni Moda","Noto Serif CJK TC",serif;color:var(--red);white-space:nowrap}
+.eq{font-size:12px;color:var(--mute);margin-top:4px}
+.ch{list-style:none;margin:12px 0 0;padding:0;font-size:13px}
+.ch li{display:grid;grid-template-columns:5em minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.ch li span:first-child{color:var(--mute);font-size:12px}
+.nav{display:flex;justify-content:space-between;margin-top:14px}
+.tabs{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;background:var(--paper);padding:5px;border-radius:999px;box-shadow:0 6px 18px rgba(40,10,10,.22);z-index:20}
+.tabs a{position:relative;white-space:nowrap;padding:10px 18px;border-radius:999px;font-weight:500;font-size:14px;color:var(--mute);text-decoration:none}
+.tabs a.on{background:var(--ink);color:var(--paper)}
+.badge{position:absolute;top:2px;right:4px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px}
+.view{display:none}.view.on{display:block}
+.mask{position:fixed;inset:0;background:rgba(29,26,25,.4);z-index:30;display:none}
+.mask.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-width:460px;margin:0 auto;background:var(--paper);border-radius:16px 16px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s,visibility .25s;visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.opt small{display:block;font-size:12px;color:var(--mute)}
+.opt input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.foot{font-size:11px;color:#5b3a39;margin:18px 4px 0;line-height:1.7}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.wheel.spin,.sheet{transition:none}}
+</style>
+</head>
+<body>
+<div class="bgf"></div><div class="grain"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="wob"><feTurbulence baseFrequency=".09" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+<radialGradient id="wx" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#d2343b"/><stop offset=".55" stop-color="#a0161d"/><stop offset="1" stop-color="#6e0c12"/></radialGradient>
+<symbol id="seal" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="url(#wx)" filter="url(#wob)"/><circle cx="32" cy="32" r="17" fill="none" stroke="#7a0f15" stroke-width="2"/><text x="32" y="38.5" text-anchor="middle" font-family="Bodoni Moda,serif" font-size="17" font-weight="700" fill="#7a0f15">R</text></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <div class="top"><span id="today"></span><button class="gear" id="openSet">LEVEL 2・設定</button></div>
+  <div class="exp" id="exp"></div>
+
+  <!-- 查一筆 -->
+  <section class="view" id="v-look">
+    <div class="tk">
+      <svg class="seal" aria-hidden="true"><use href="#seal"/></svg>
+      <h1 class="h1">這筆怎麼付</h1>
+      <div class="field">
+        <label><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#7c7270" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="#7c7270" stroke-width="1.6"/></svg><input id="q" type="text" placeholder="店名或貼網址" autocomplete="off" aria-label="店名或網址"></label>
+        <label><span style="color:var(--mute)">$</span><input id="amt" type="number" inputmode="numeric" min="1" placeholder="金額" aria-label="金額（選填）"></label>
+      </div>
+      <div id="quick">
+        <div class="chips-t">最近查過</div><div class="chips" id="recent"></div>
+        <div class="chips-t">不知道店名？選類別</div><div class="chips" id="cats"></div>
+      </div>
+      <div class="sug" id="sug"></div>
+      <div id="result"></div>
+    </div>
+  </section>
+
+  <!-- 今天 -->
+  <section class="view" id="v-today">
+    <div class="tk">
+      <svg class="seal" aria-hidden="true"><use href="#seal"/></svg>
+      <h1 class="h1">今天切哪個</h1>
+      <div class="lbl" id="cd"></div>
+      <div class="stage"><svg class="ptr" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 22 L0 4 Q0 0 4 0 L12 0 Q16 0 16 4 Z" fill="#9e1b22"/></svg><div class="wheel spin" id="wT"><div class="seg"></div><div class="lbs"></div></div><div class="hub"><svg width="30" height="30" aria-hidden="true"><use href="#seal"/></svg></div></div>
+      <div class="res" id="tRes"></div>
+      <div class="tear"><i></i><i></i></div>
+      <div class="lbl">今天的收據</div>
+      <div id="items"></div>
+      <div class="tot" id="tot"></div>
+      <div class="tear"><i></i><i></i></div>
+      <div class="lbl">八個方案比一比（點數）</div>
+      <div class="bars" id="bars"></div>
+      <div class="miss" id="miss"></div>
+    </div>
+  </section>
+
+  <!-- 方案 -->
+  <section class="view" id="v-plans">
+    <div class="tk">
+      <svg class="seal" aria-hidden="true"><use href="#seal"/></svg>
+      <h1 class="h1">八個方案</h1>
+      <div class="lbl">拖轉盤看各方案的加碼通路</div>
+      <div class="stage"><svg class="ptr" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 22 L0 4 Q0 0 4 0 L12 0 Q16 0 16 4 Z" fill="#9e1b22"/></svg><div class="wheel" id="wP" tabindex="0" role="slider" aria-label="方案轉盤"><div class="seg"></div><div class="lbs"></div></div><div class="hub"><svg width="30" height="30" aria-hidden="true"><use href="#seal"/></svg></div></div>
+      <div class="tear"><i></i><i></i></div>
+      <div class="pn"><span class="t" id="pName"></span><span class="r" id="pRate"></span></div>
+      <div class="eq" id="pEq"></div>
+      <ul class="ch" id="pCh"></ul>
+      <div class="tip" id="pNt"></div>
+      <div class="nav"><button class="btn ghost" id="pPrev">← 上一個</button><button class="btn ghost" id="pNext">下一個 →</button></div>
+    </div>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<nav class="tabs"><a href="#look" data-v="look">查一筆</a><a href="#today" data-v="today">今天<span class="badge" id="badge" hidden></span></a><a href="#plans" data-v="plans">方案</a></nav>
+
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="設定">
+  <div class="pn"><span class="h1">設定</span><button class="x" id="closeSet" aria-label="關閉">×</button></div>
+  <label class="opt"><span>已設定台新帳戶自動扣繳卡費（LEVEL 2）<small>沒設定的話，各方案只有 1.3%</small></span><input type="checkbox" id="sLv"></label>
+  <label class="opt"><span>今天是國定假日<small>週末會自動判斷；補班日不算假日</small></span><input type="checkbox" id="sHol"></label>
+</div>
+
+<script>
+{
+const VALID_TO="2027-12-31",CHILL_END="2026-12-31",SRC="2026/7/1–2027/12/31";
+const RAW=`7-ELEVEN|711,7-11,小七,統一超商|dtp cvs|
+全家|famimart,全家便利商店|dtp cvs|
+萊爾富|hilife|cvs|
+OK超商|ok mart|cvs|
+萬家福（原家樂福）|家樂福,carrefour,萬家福|day|carrefour.com.tw
+樂家康|家樂福超市|day|
+大買家||day|
+唐吉訶德|donki,唐吉軻德,驚安殿堂|day|
+LOPIA||day|
+智生活|智樂家|day|
+臺鐵（官網、e訂通、窗口）|台鐵,火車|day|railway.gov.tw
+高鐵（官網、App、窗口）|台灣高鐵,thsr|day|thsrc.com.tw
+台灣大車隊|55688,計程車|day|
+LINE GO|linego,line taxi,計程車|day|
+Yoxi|計程車|day|
+Uber（台灣）|uber,計程車|day|
+台灣Bolt|bolt|day|
+中油直營|加油,cpc|day|
+全國加油|加油|day|
+全國特急電|充電|day|
+源點EVOASIS|evoasis,充電|day|
+華城電能EVALUE|evalue,充電|day|
+USPACE（停車費）|uspace,停車|day|
+Autopass 車麻吉|autopass,停車|day|
+寶雅|poya|day|
+康是美|cosmed|day tp|
+屈臣氏|watsons|day|
+杏一醫療||day|
+大樹藥局||day tp|
+丁丁藥局||day|
+佑全保健藥妝|佑全|day|
+健康人生藥局||day|
+新光三越|skm,skm pay|big tp|
+遠東百貨|遠百|big|
+遠東SOGO|sogo|big|
+漢神巨蛋|漢神|big|
+漢神百貨|漢神|big|
+漢神洲際|漢神|big|
+微風（廣場、南京、松高、信義、南山）|breeze,微風|big|
+台北101|101|big|
+遠東巨城|巨城|big|
+廣三SOGO|sogo|big|
+南紡購物中心|南紡|big|
+誠品生活（不含誠品書店）|誠品|big|eslite.com
+京站||big|
+三創生活|三創|big|
+夢時代||big|
+統一時代百貨|統一時代,dream plaza|big|
+中友百貨||big|
+LaLaport（南港、台中）|lalaport,三井|big|
+MITSUI OUTLET PARK|三井outlet,outlet,林口|big|
+華泰名品城|outlet,glory|big|
+SKM Park Outlets|outlet|big|
+IKEA|宜家|big tp|ikea.com
+特力屋||big|trplus.com.tw
+HOLA||big|hola.com.tw
+宜得利|nitori|big|nitori-net.tw
+瑪黑家居||big|
+UNIQLO|優衣庫|big|uniqlo.com
+GU||big|gu-global.com
+ZARA||big|zara.com
+NET||big tp|
+lululemon||big c5|lululemon.com
+其他餐廳、小吃（能刷卡）|餐廳,吃飯,小吃,早午餐,午餐,晚餐|food|
+王品瘋Pay|王品|food|
+Uber Eats|ubereats,外送|food c33|ubereats.com
+foodpanda|熊貓,外送|food|foodpanda.com.tw
+拓元售票|tixcraft,演唱會|food|tixcraft.com
+KKTIX|售票|food|kktix.com
+年代售票|售票|food|ticket.com.tw
+寬宏售票|售票|food|kham.com.tw
+OPENTIX兩廳院|opentix,售票|food|opentix.life
+FunNow||food|myfunnow.com
+晶華國際酒店集團|晶華,捷絲旅,晶英|food|
+雲朗觀光|君品,雲品|food|
+萬豪集團台灣飯店|萬豪,喜來登,w hotel|food|
+煙波國際觀光|煙波|food|
+老爺酒店集團|老爺|food|
+福華集團|福華|food|
+漢來飯店|漢來|food|
+台北君悅酒店|君悅|food|
+高雄洲際酒店|洲際|food|
+臺中勤美洲際酒店|洲際|food|
+礁溪寒沐酒店|寒沐|food|
+錢櫃|ktv|food|
+好樂迪|ktv|food|
+ONCOR|ktv|food|
+sing!go|ktv|food|
+享溫馨|ktv|food|
+麥當勞（小額支付不算好饗刷）|mcdonald,速食|nofood tp|
+肯德基（小額支付不算好饗刷）|kfc,速食|nofood|
+蝦皮|shopee|net c33|shopee.tw
+momo購物|momo|net|momoshop.com.tw
+酷澎|coupang|net c33|tw.coupang.com,coupang.com
+PChome 24h|pchome,24h|net|pchome.com.tw
+淘寶|taobao|net c33|taobao.com
+Amazon|亞馬遜|net|amazon.com,amazon.co.jp
+東森購物|etmall|net|etmall.com.tw
+博客來|books|net|books.com.tw
+Richart Mart||net tp|
+PayEasy||net|payeasy.com.tw
+iHerb||net|iherb.com
+SHEIN||net|shein.com.tw,shein.com
+Farfetch||net|farfetch.com
+Olive Young|oliveyoung|net|oliveyoung.com
+知識衛星|線上課程|net|
+AmazingTalker|線上課程|net|amazingtalker.com
+TutorABC|線上課程|net|tutorabc.com
+Hahow|線上課程|net|hahow.in
+PressPlay|線上課程|net|pressplay.cc
+MyCard||net|mycard520.com.tw
+遊戲橘子|gamania|net|gamania.com
+Steam||net|steampowered.com
+PlayStation|ps5,psn|net|playstation.com
+Nintendo|任天堂,switch|net|nintendo.com
+Netflix||net c5|netflix.com
+Disney+|disney|net c5|disneyplus.com
+ChatGPT|openai|net|chatgpt.com,openai.com
+Claude|anthropic|net|claude.ai
+Notion||net|notion.so,notion.com
+Canva||net|canva.com
+Perplexity||net|perplexity.ai
+其他海外消費（外幣）|國外,出國,日本,韓國,外幣|trip|
+Uber（海外）|uber|trip|
+Grab||trip|grab.com
+Suica|西瓜卡|trip|
+ICOCA||trip|
+PASMO||trip|
+WOWPASS||trip|
+AIRSIM|esim|trip|airsim.com.tw
+中華航空|華航,china airlines|trip|china-airlines.com
+長榮航空|eva air|trip|evaair.com
+星宇航空|starlux|trip|starlux-airlines.com
+台灣虎航|tigerair|trip|tigerairtw.com
+國泰航空|cathay|trip|cathaypacific.com
+華信航空|mandarin|trip|mandarin-airlines.com
+立榮航空|uni air|trip|uniair.com.tw
+樂桃航空|peach|trip|flypeach.com
+阿聯酋航空|emirates|trip|emirates.com
+亞洲航空|airasia|trip|airasia.com
+酷航|scoot|trip|flyscoot.com
+捷星航空|jetstar|trip|jetstar.com
+新加坡航空|singapore airlines|trip|singaporeair.com
+日本航空|jal|trip|jal.co.jp,jal.com
+越捷航空|vietjet|trip|vietjetair.com
+Klook|客路|trip|klook.com
+KKday||trip|kkday.com
+Agoda|訂房|trip|agoda.com
+Booking.com|訂房|trip|booking.com
+Trip.com|攜程|trip|trip.com
+Airbnb|訂房|trip|airbnb.com,airbnb.com.tw
+Hotels.com|訂房|trip|hotels.com
+Expedia|訂房|trip|expedia.com.tw,expedia.com
+雄獅旅遊|旅行社|trip|liontravel.com
+易遊網|旅行社|trip|eztravel.com.tw
+東南旅遊|旅行社|trip|settour.com.tw
+可樂旅遊|旅行社|trip|colatour.com.tw
+長汎假期|旅行社|trip|
+五福旅遊|旅行社|trip|
+喜鴻假期|旅行社|trip|
+易飛旅遊|旅行社|trip|
+燦星旅遊|旅行社|trip|startravel.com.tw
+加利利旅行社|旅行社|trip|
+鳳凰國際旅行社|旅行社|trip|
+山富旅遊|旅行社|trip|
+行健旅遊|旅行社|trip|
+詹記麻辣火鍋|火鍋|food c10|
+萬客什鍋|火鍋|food c10|
+海底撈|火鍋|food c10|
+屋馬燒肉|燒肉|food c10|
+茶六燒肉堂|燒肉|food c10|
+新村站著吃||food c10|
+燒肉政宗|燒肉|food c10|
+碳佐麻里|燒肉|food c10|
+雞湯大叔||food c10|
+gonna共樂遊||food c10|
+BRUN不然||food c10|
+CAFE ACME||food c10|
+The Antipodean||food c10|
+貳樓||food c10|
+樂子the Diner|樂子|food c10|
+Fake Sober|酒吧|c10|
+Draft Land|酒吧|c10|
+臺虎精釀|啤酒,酒吧|c10|
+ABV|酒吧|c10|
+Bar TCRC|酒吧|c10|
+Bar Home|酒吧|c10|
+Phowa||c10|
+MOONROCK|酒吧|c10|
+台灣代駕|代駕|c10|
+Motodomo愛車管家|motodomo|c10|
+50嵐|五十嵐,飲料|c10|
+得正|飲料|c10|
+五桐號|飲料|c10|
+龜記|飲料|c10|
+UG TEA|飲料|c10|
+叮哥茶飲|飲料|c10|
+茶之魔手|飲料|c10|
+八曜和茶|飲料|c10|
+CAFE!N硬咖啡|cafein,咖啡|c10|
+%Arabica|arabica,咖啡|c10|
+COMPOSE COFFEE|咖啡|c10|
+饗饗INPARADISE|饗饗|food c5|
+NAGOMI||food c5|
+WEVERSE|追星|c5|weverse.io
+K-MONSTAR|追星|c5|
+微樂客|追星|c5|
+五大唱片|追星|c5|
+仙女樹|追星|c5|
+FANME|追星|c5|
+NOL|追星|c5|
+巴哈姆特|動畫瘋|c5|gamer.com.tw
+BOOK WALKER||c5|bookwalker.com.tw
+Animate|安利美特|c5|
+樂天Kobo|kobo|c5|kobo.com
+Readmoo讀墨|readmoo|c5|readmoo.com
+愛爾達|elta|c5|
+Pinkoi||c5|pinkoi.com
+好好生醫||c5|
+POPCARE好在乎|popcare|c5|
+營養師輕食||c5|
+VITABOX||c5|
+MYPROTEIN||c5|myprotein.tw
+UrMart優馬選品|urmart|c5|urmart.com
+Anytime Fitness|健身房|c5|
+健身工廠|健身房|c5|
+World Gym|健身房|c5|
+超核心Hypercore|健身房|c5|
+KX PILATES|皮拉提斯|c5|
+虎鐵健身|健身房,皮拉提斯|c5|
+17FIT||c5|
+adidas|愛迪達|c5|adidas.com.tw
+New Balance||c5|newbalance.com.tw
+PUMA||c5|puma.com
+Onitsuka Tiger|鬼塚虎|c5|onitsukatiger.com
+Nike||c5|nike.com
+HOKA||c5|hoka.com
+Salomon||c5|salomon.com
+Apple直營／官網|apple store,iphone,mac|c33|apple.com
+Studio A|straight a|c33|studioa.com.tw
+DJI|大疆|c33|dji.com
+Insta360||c33|insta360.com
+GoPro||c33|gopro.com
+全聯福利中心|全聯,px mart|x|pxmart.com.tw
+大全聯|全聯|x|
+App Store／Google Play 訂閱|蘋果訂閱,icloud|x|
+繳稅費、超商代收|繳費,稅,水電|x|
+悠遊卡／一卡通加值|儲值,加值,easycard|x|
+禮物卡、禮券|禮券,gift card|x|
+臺北捷運感應支付|捷運,mrt|base|
+保費（保險公司自動扣繳）|保險,保費|ins|
+保費（手動刷卡、線上投保）|保險,保費,投保|insm|
+神腦|senao|tp|
+燦坤|tkec|tp|
+全國電子|elifemall|tp|
+美廉社|simple mart|tp|`;
+const M=RAW.trim().split("\n").map(l=>{const[n,k,t,d]=l.split("|");return{n,k:(n+","+(k||"")).toLowerCase().split(",").filter(Boolean),t:new Set((t||"").split(" ").filter(Boolean)),d:(d||"").split(",").filter(Boolean)}});
+const PLANS=[
+ {k:"chill",n:"Chill刷",r:"3.3–10%",eq:"10%／5%／3.3% 都已含一般消費 0.3%",c:"#8e2a2f",ch:[["10%","火鍋燒肉、酒吧、手搖飲咖啡（海底撈、屋馬、50嵐、得正、CAFE!N…）"],["5%","健身房、運動品牌（Nike、PUMA、HOKA…）、追星、Netflix、Pinkoi"],["3.3%","Apple 直營、DJI、蝦皮、酷澎、淘寶、Uber Eats"]],nt:"要在獨立店或官網消費；可用 LINE Pay，全盈+Pay 不適用。開放切換至 2026/12/31。"},
+ {k:"pay",n:"Pay著刷",r:"3.8%",eq:"3.8% ＝ 一般 0.3% ＋ 加碼 3.5%",c:"#b5545a",ch:[["3.8%","台新Pay（含 TWQR）：7-11、全家、新光三越、康是美、IKEA、麥當勞、全國電子…"],["2.3%","LINE Pay、全盈+Pay 綁卡"]],nt:"TWQR 付款要在台新Pay 選「TWQR」，帳單會顯示 T-。四大超商用 LINE Pay、全盈+Pay 完全沒有回饋；全聯不回饋。"},
+ {k:"day",n:"天天刷",r:"3.3%",eq:"3.3% ＝ 一般 0.3% ＋ 加碼 3%",c:"#6f5b58",ch:[["採買","7-11、全家（限台新Pay，單筆上限 3,000）、萬家福（原家樂福）、大買家、唐吉訶德、LOPIA"],["通勤","臺鐵、高鐵（官網、App、窗口）、台灣大車隊、LINE GO、Uber（台灣）"],["加油藥妝","中油直營、全國加油、充電站、寶雅、康是美、屈臣氏、大樹"]],nt:"刷悠遊卡搭車不算；超商用實體卡刷沒有回饋。"},
+ {k:"big",n:"大筆刷",r:"3.3%",eq:"3.3% ＝ 一般 0.3% ＋ 加碼 3%",c:"#a8746c",ch:[["百貨","新光三越、SOGO、遠百、微風、101、漢神、誠品生活、京站、夢時代、LaLaport"],["Outlet","三井 Outlet、華泰名品城、SKM Park"],["居家時尚","IKEA、特力屋、HOLA、宜得利、UNIQLO、GU、ZARA、lululemon"]],nt:"看簽單上的店名；百貨裡的專櫃自己刷卡（例如 Apple）不算。微風錢包、101 Pay 不算。"},
+ {k:"food",n:"好饗刷",r:"3.3%",eq:"3.3% ＝ 一般 0.3% ＋ 加碼 3%",c:"#c27b72",ch:[["餐廳","全台登記為餐廳類別的店（不含餐券）"],["外送","Uber Eats、foodpanda"],["娛樂住宿","拓元、KKTIX、年代、寬宏、KTV、指定飯店集團"]],nt:"麥當勞、肯德基、連鎖飲料店走小額支付不算；酒吧、百貨、飯店裡的餐廳也不算。"},
+ {k:"net",n:"數趣刷",r:"3.3%",eq:"3.3% ＝ 一般 0.3% ＋ 加碼 3%",c:"#5e4a4c",ch:[["網購","蝦皮、momo、酷澎、PChome、淘寶、Amazon、博客來、iHerb、SHEIN"],["影音遊戲","Steam、PlayStation、Nintendo、Netflix、Disney+"],["AI 課程","ChatGPT、Claude、Notion、Canva、Hahow"]],nt:"不含遊戲點數、儲值、票券；PChome 購物車有儲值或電子票券，整筆不算。"},
+ {k:"trip",n:"玩旅刷",r:"3.3%",eq:"3.3% ＝ 一般 0.3% ＋ 加碼 3%",c:"#94625e",ch:[["海外","所有外幣或非台灣交易（含線上）"],["交通","Suica、ICOCA、Grab、海外 Uber、AIRSIM"],["機票訂房","15 家航空官網、Agoda、Booking、Airbnb、Klook、指定旅行社"]],nt:"訂房以帳單交易日為準，延遲入帳不能追溯。透過第三方買機票不算。"},
+ {k:"hol",n:"假日刷",r:"2%",eq:"2% ＝ 一般 0.3% ＋ 加碼 1.7%",c:"#7d4448",ch:[["不限通路","週末與國定假日（不含補班日）"],["支付","實體卡、Apple Pay 等、台新Pay、LINE Pay、全盈+Pay"]],nt:"四大超商、繳稅費、全聯不回饋；保費自動扣繳固定 1.3%，手動刷卡繳保費才有 2%。"}
+];
+const PAYN={card:"刷卡／Apple Pay",tpay:"台新Pay",line:"LINE Pay",qy:"全盈+Pay"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ld=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const TODAY=new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+const WD=new Date(TODAY+"T12:00:00Z").getUTCDay();
+const WDN=["日","一","二","三","四","五","六"][WD];
+const chillOn=TODAY<=CHILL_END;
+const plans=PLANS.filter(p=>p.k!=="chill"||chillOn);
+const N=plans.length,STEP=360/N;
+
+let st=ld("rc_v1")||{};
+st.recent=st.recent||[];st.lv1=!!st.lv1;
+if(st.date!==TODAY){st.date=TODAY;st.items=[];st.hol=false}
+const save=()=>sv("rc_v1",st);
+const isHol=()=>WD===0||WD===6||st.hol;
+
+/* ---------- rules ---------- */
+function rate(pk,m,p,os){
+  const t=m>=0?M[m].t:new Set(),L2=!st.lv1,hi=v=>L2?v:.013;
+  if(t.has("x"))return{r:0,cap:0};
+  if(t.has("ins"))return{r:.013};
+  if(t.has("insm"))return{r:pk==="hol"&&isHol()&&(p==="card"||p==="tpay")?hi(.02):.013};
+  if(t.has("cvs")&&(p!=="tpay"||(pk!=="pay"&&pk!=="day")))return{r:0};
+  if(pk==="pay")return{r:p==="tpay"?hi(.038):(p==="line"||p==="qy")?hi(.023):.003};
+  if(pk==="hol")return{r:isHol()?hi(.02):.003};
+  if(pk==="chill"){if(!chillOn||p==="qy")return{r:.003};const c=t.has("c10")?.10:t.has("c5")?.05:t.has("c33")?.033:0;return{r:c?hi(c):.003}}
+  if(p==="line"||p==="qy")return{r:.003};
+  if(pk==="day"&&t.has("dtp"))return p==="tpay"?{r:hi(.033),cap:3000}:{r:0};
+  if(pk==="trip"&&(os||t.has("trip")))return{r:hi(.033)};
+  return{r:t.has(pk)?hi(.033):.003};
+}
+function pts(pk,it){const x=rate(pk,it.m,it.pay,it.os);if(x.cap&&it.amt>x.cap)return Math.floor(x.cap*x.r)+Math.floor((it.amt-x.cap)*.003);return Math.floor(it.amt*x.r)}
+function bestPlan(m,p,os){let b=null;plans.forEach(pl=>{const r=rate(pl.k,m,p,os).r;if(!b||r>b.r)b={k:pl.k,n:pl.n,r}});const second=plans.filter(pl=>pl.k!==b.k).map(pl=>({k:pl.k,n:pl.n,r:rate(pl.k,m,p,os).r})).sort((a,c)=>c.r-a.r)[0];return{...b,second}}
+const pct=r=>(Math.round(r*1000)/10).toString().replace(/\.0$/,"")+"%";
+
+/* ---------- header ---------- */
+const [Y,MO,D]=TODAY.split("-");
+function header(){
+  $("today").textContent=`${MO}.${D}（${WDN}）${isHol()?"・假日":""}`;
+  $("openSet").textContent=(st.lv1?"LEVEL 1":"LEVEL 2")+"・設定";
+  const left=Math.round((new Date(VALID_TO)-new Date(TODAY))/864e5),e=$("exp");
+  e.className="exp"+(left<=14?" warn":"");
+  e.textContent=left<0?"權益資料已過期，請到台新官網確認最新方案":`權益資料有效至 ${VALID_TO.replace(/-/g,".")}`+(chillOn?`・Chill刷 至 ${CHILL_END.replace(/-/g,".")}`:"");
+}
+$("foot").textContent=`規則與店家整理自台新銀行 Richart 卡 ${SRC} 權益頁（2026/12/1 核對）。非台新官方工具，結果僅供參考，以台新公告與帳單為準。資料只存在你的手機。`;
+
+/* ---------- 查一筆 ---------- */
+const POP=["7-ELEVEN","全家","麥當勞（小額支付不算好饗刷）","蝦皮","momo購物","萬家福（原家樂福）","高鐵（官網、App、窗口）","Uber Eats"];
+const CATS=[["超商",x=>x.t.has("cvs")],["餐廳",null,"其他餐廳、小吃（能刷卡）"],["網購",x=>x.t.has("net")||x.t.has("c33")],["交通加油",x=>x.t.has("day")&&/鐵|車|Uber|Bolt|LINE GO|Yoxi|油|電|停車|Autopass|EVOASIS|EVALUE|USPACE/.test(x.n)],["百貨居家",x=>x.t.has("big")],["海外旅遊",null,"其他海外消費（外幣）"],["飲料咖啡",x=>/飲料|咖啡/.test(x.k.join(","))],["保費",x=>x.t.has("ins")||x.t.has("insm")]];
+const idxByName=n=>M.findIndex(x=>x.n===n);
+let pickM=null,pickName="";
+function renderQuick(){
+  const rec=(st.recent.length?st.recent:POP).map(idxByName).filter(i=>i>=0);
+  $("recent").innerHTML=rec.map(i=>`<button class="chip" data-m="${i}">${esc(M[i].n.replace(/（.*）/,""))}</button>`).join("");
+  $("cats").innerHTML=CATS.map((c,i)=>`<button class="chip cat" data-c="${i}">${c[0]}</button>`).join("");
+  $("quick").hidden=false;
+}
+function showSug(list,extra){
+  $("sug").innerHTML=list.map(i=>`<button class="chip" data-m="${i}">${esc(M[i].n)}</button>`).join("")+(extra||"");
+}
+function findByUrl(s){let h;try{h=new URL(/^https?:\/\//i.test(s)?s:"https://"+s).hostname.toLowerCase()}catch(e){return -2}if(!h.includes("."))return -2;return M.findIndex(m=>m.d.some(d=>h===d||h.endsWith("."+d)))}
+$("q").addEventListener("input",()=>{
+  const s=$("q").value.trim();pickM=null;$("result").innerHTML="";
+  if(!s){$("sug").innerHTML="";$("quick").hidden=false;return}
+  $("quick").hidden=true;
+  if(/^https?:\/\/|^www\.|\.(com|tw|net|io|ai|so|cc|in|jp)(\/|$)/i.test(s)){const i=findByUrl(s);if(i>=0)return choose(i);if(i===-1){showSug([],"");return choose(-1,s.replace(/^https?:\/\//,"").split("/")[0])}}
+  const q=s.toLowerCase();
+  const hits=M.map((m,i)=>({i,sc:m.n.toLowerCase().startsWith(q)?0:m.k.some(k=>k.includes(q))?1:9})).filter(x=>x.sc<9).sort((a,b)=>a.sc-b.sc).slice(0,10).map(x=>x.i);
+  showSug(hits,`<button class="chip" data-m="-1">用「${esc(s)}」（不在名單）</button>`);
+});
+$("amt").addEventListener("input",()=>{if(pickM!==null)renderResult()});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-m]");if(b&&(b.closest("#sug")||b.closest("#recent"))){choose(+b.dataset.m,$("q").value.trim());return}
+  const c=e.target.closest("[data-c]");if(c){const cat=CATS[+c.dataset.c];if(cat[2])return choose(idxByName(cat[2]));$("quick").hidden=true;$("q").value=cat[0];showSug(M.map((m,i)=>cat[1](m)?i:-1).filter(i=>i>=0).slice(0,24));}
+});
+function choose(i,name){
+  pickM=i;pickName=i>=0?M[i].n:(name||"其他店家");
+  $("q").value=pickName.replace(/（.*）/,"");$("sug").innerHTML="";$("quick").hidden=true;
+  renderResult();
+}
+function advise(m){
+  const t=m>=0?M[m].t:new Set();
+  const os=t.has("trip");
+  const pays=["tpay","card","line","qy"].map(p=>({p,...bestPlan(m,p,os)}));
+  const by=Object.fromEntries(pays.map(x=>[x.p,x]));
+  const tpKnown=t.has("tp")||t.has("cvs");
+  let cands=tpKnown?pays:pays.filter(x=>x.p!=="tpay");
+  cands=cands.filter(x=>x.p!=="qy"||x.r>by.line.r);
+  const order={tpay:0,card:1,line:2,qy:3};
+  const best=cands.slice().sort((a,b)=>b.r-a.r||order[a.p]-order[b.p])[0];
+  return{t,os,by,best,tpKnown};
+}
+function renderResult(){
+  const m=pickM,{t,by,best,tpKnown}=advise(m),amt=Math.round(+$("amt").value||0);
+  let h=`<div class="tear"><i></i><i></i></div>`;
+  if(t.has("x")){
+    h+=`<div class="steps"><div class="step"><span class="n">結果</span><span class="t">這筆<em>沒有回饋</em></span><span class="s">${esc(pickName)} 屬於台新公告的不回饋項目，切哪個方案都一樣。</span></div></div>`;
+  }else if(t.has("ins")||t.has("insm")){
+    const hol=t.has("insm")&&isHol()&&!st.lv1;
+    h+=`<div class="steps"><div class="step"><span class="n">① 現在</span><span class="t">用 <em>刷卡／Apple Pay</em></span></div><div class="step"><span class="n">② 今晚</span><span class="t">${hol?"切 <em>假日刷</em>":"不用特別切"}</span><span class="s">${t.has("ins")?"保險公司自動扣繳的保費，不論方案都是 1.3%。":hol?"今天是假日，手動刷卡繳保費切假日刷有 2%。":"保費免切換就有 1.3%；假日手動刷卡繳保費才有 2%。"}</span></div></div>`;
+    h+=bigLine(hol?.02:.013,amt);
+  }else if(best.r<=.003){
+    h+=`<div class="steps"><div class="step"><span class="n">結果</span><span class="t">${best.r===0?"這筆<em>沒有回饋</em>":"這筆<em>沒有加碼</em>"}</span><span class="s">${best.r===0?"這樣付拿不到回饋。":"不在任何方案的名單裡，切哪個都只有一般消費 0.3%。"}${isHol()?"":" 週末或國定假日切假日刷有 2%。"}</span></div></div>`;
+    if(by.tpay.r>.003)h+=`<div class="tip">如果店家有 TWQR 貼紙：用台新Pay 付、今晚切 Pay著刷，有 ${pct(by.tpay.r)}。</div>`;
+  }else{
+    const sec=best.second&&best.second.r>.003&&best.second.r<best.r?`，或 ${best.second.n} ${pct(best.second.r)}`:best.second&&best.second.r===best.r?`，或 ${best.second.n}（一樣 ${pct(best.r)}）`:"";
+    h+=`<div class="steps"><div class="step"><span class="n">① 現在</span><span class="t">用 <em>${PAYN[best.p]}</em> 付</span></div><div class="step"><span class="n">② 今晚</span><span class="t">切 <em>${best.n}</em></span><span class="s">23:59 前在 Richart Life App 切換${esc(sec)}</span></div></div>`;
+    h+=bigLine(best.r,amt);
+  }
+  if(!t.has("x")&&!t.has("ins")&&!t.has("insm")){
+    const badP=["card","line","tpay"].filter(p=>p!==best.p&&(p!=="tpay"||tpKnown)&&by[p].r<=.003);
+    if(badP.length&&best.r>.003)h+=`<div class="warnl"><span>⚠</span><span>${esc(badP.map(p=>PAYN[p]).join("、"))}：<b>${badP.every(p=>by[p].r===0)?"沒有回饋":"只有 0.3%"}</b></span></div>`;
+    if(!tpKnown&&!(m>=0&&M[m].d.length)&&!t.has("trip")&&by.tpay.r>best.r)h+=`<div class="tip">看到 TWQR 貼紙？打開 Richart Life App → 台新Pay 付款，切 Pay著刷 有 ${pct(by.tpay.r)}。</div>`;
+    if(best.p==="tpay")h+=`<div class="tip">Richart Life App → 台新Pay，掃店家 QR Code 或出示付款碼。${t.has("dtp")?"超商單筆最高算 3,000 元。":""}</div>`;
+    if(t.has("food")&&!t.has("c10")&&!t.has("c5"))h+=`<div class="tip">依店家刷卡登記的類別而定：百貨、飯店、酒吧裡的餐廳不算好饗刷。</div>`;
+    if(t.has("trip")&&/訂房|Agoda|Booking|Airbnb|Hotels|Expedia|Trip|Klook|KKday/.test(pickName))h+=`<div class="tip">訂房以帳單上的交易日為準，延遲入帳的那天也要切玩旅刷。</div>`;
+    h+=`<details><summary>看每種付款方式 ▾</summary><table class="cmp">${["tpay","card","line","qy"].map(p=>`<tr><td>${PAYN[p]}${p==="tpay"&&!tpKnown?"（店家要有 TWQR）":""}</td><td>${by[p].r?esc(by[p].n)+" "+pct(by[p].r):"沒有回饋"}</td></tr>`).join("")}</table></details>`;
+  }
+  h+=`<div class="ft"><span class="msg" id="addMsg"></span><button class="btn" id="addBtn">＋ 加入今天</button></div>`;
+  $("result").innerHTML=h;
+}
+function bigLine(r,amt){return`<div class="big"><b>${pct(r)}</b><span>${amt?`約 ${Math.floor(amt*r).toLocaleString()} 點`:"填金額可算點數"}</span></div>`}
+$("result").addEventListener("click",e=>{
+  if(!e.target.closest("#addBtn"))return;
+  const amt=Math.round(+$("amt").value||0);
+  if(!amt){$("addMsg").textContent="先填金額";$("amt").focus();return}
+  const {best,t}=advise(pickM);
+  const pay=t.has("x")?"card":(t.has("ins")||t.has("insm"))?"card":best.p;
+  st.items.push({m:pickM,name:pickName,amt,pay,os:t.has("trip")});
+  if(pickM>=0){st.recent=[M[pickM].n,...st.recent.filter(n=>n!==M[pickM].n)].slice(0,8)}
+  save();badge();
+  $("q").value="";$("amt").value="";pickM=null;$("result").innerHTML="";renderQuick();
+  location.hash="today";
+});
+
+/* ---------- wheels ---------- */
+function buildWheel(el){
+  el.querySelector(".seg").style.background=`conic-gradient(from ${-STEP/2}deg,${plans.map((p,i)=>`${p.c} ${i*STEP}deg ${(i+1)*STEP}deg`).join(",")})`;
+  const r=el.getBoundingClientRect().width||280;
+  el.querySelector(".lbs").innerHTML=plans.map((p,i)=>`<div style="position:absolute;left:50%;top:0;width:1px;height:50%;background:rgba(255,255,255,.35);transform-origin:50% 100%;transform:rotate(${i*STEP+STEP/2}deg)"></div><div class="sl" style="transform:rotate(${i*STEP}deg)"><span style="top:${-r*.39}px">${p.n}</span></div>`).join("");
+}
+const idxOf=r=>((Math.round(-r/STEP)%N)+N)%N;
+
+/* ---------- 今天 ---------- */
+let rotT=0;
+function badge(){const b=$("badge");b.hidden=!st.items.length;b.textContent=st.items.length}
+function renderToday(){
+  const now=new Date(Date.now()+8*3600e3),mins=23*60+59-(now.getUTCHours()*60+now.getUTCMinutes());
+  $("cd").textContent=`23:59 前切換・還有 ${Math.floor(mins/60)} 小時 ${mins%60} 分`;
+  $("items").innerHTML=st.items.length?st.items.map((it,i)=>`<div class="it"><span>${esc(it.name.replace(/（.*）/,""))}<small>${PAYN[it.pay]}${it.os?"・海外":""}</small></span><span class="m">$${it.amt.toLocaleString()}</span><button class="x" data-del="${i}" aria-label="刪除">×</button></div>`).join(""):`<div class="empty">還沒有消費。到「查一筆」查完按「加入今天」，就會出現在這裡。</div>`;
+  $("tot").innerHTML=st.items.length?`<span>合計</span><span>$${st.items.reduce((s,i)=>s+i.amt,0).toLocaleString()}</span>`:"";
+  const tot=plans.map((p,i)=>({i,n:p.n,k:p.k,v:st.items.reduce((s,it)=>s+pts(p.k,it),0)}));
+  const max=Math.max(...tot.map(x=>x.v)),base=st.items.reduce((s,it)=>s+Math.floor(it.amt*(M[it.m]&&M[it.m].t.has("x")?0:.003)),0);
+  const best=tot.find(x=>x.v===max),ties=tot.filter(x=>x.v===max);
+  $("bars").innerHTML=tot.map(x=>`<div class="bar${st.items.length&&x.v===max&&max>base?" best":""}"><span>${x.n}</span><span class="tr"><i style="width:${max?Math.round(x.v/max*100):0}%"></i></span><span class="v">${x.v} 點</span></div>`).join("");
+  if(!st.items.length){$("tRes").innerHTML=`<div class="s">加入消費後，轉盤會停在最划算的方案</div>`;$("miss").textContent="";return}
+  if(max<=base){$("tRes").innerHTML=`<div class="t">切哪個都一樣</div><div class="s">今天的消費都沒有加碼，約 ${max} 點</div>`;$("miss").textContent="";return}
+  $("tRes").innerHTML=`<div class="t">切 ${esc(best.n)}</div><div class="s">約 ${max.toLocaleString()} 點${ties.length>1?"・一樣划算："+ties.filter(x=>x!==best).map(x=>x.n).join("、"):""}</div>`;
+  const lose=st.items.filter(it=>rate(best.k,it.m,it.pay,it.os).r<=.003&&plans.some(p=>rate(p.k,it.m,it.pay,it.os).r>.003));
+  $("miss").textContent=lose.length?`切 ${best.n} 時，這幾筆只有 0.3% 或沒有回饋：${lose.map(it=>it.name.replace(/（.*）/,"")).join("、")}。一天只能切一個方案，這是整天加總後最多點的選擇。`:"";
+  let target=-best.i*STEP;while(target>rotT)target-=360;while(target<rotT-360)target+=360;rotT=target;
+  $("wT").style.transform=`rotate(${rotT}deg)`;
+}
+$("items").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;st.items.splice(+b.dataset.del,1);save();badge();renderToday()});
+
+/* ---------- 方案 ---------- */
+let rotP=0,cur=-1;const WP=$("wP");
+function setP(r,anim){WP.classList.toggle("spin",!!anim);rotP=r;WP.style.transform=`rotate(${r}deg)`;const i=idxOf(r);if(i!==cur){cur=i;showPlan(i)}}
+const snapP=r=>setP(Math.round(r/STEP)*STEP,true);
+function showPlan(i){const p=plans[i];$("pName").textContent=p.n;$("pRate").textContent=st.lv1?"1.3%":p.r;$("pEq").textContent=st.lv1?"LEVEL 1：各方案 1.3%（含一般 0.3%）":p.eq;$("pCh").innerHTML=p.ch.map(c=>`<li><span>${esc(c[0])}</span><span>${esc(c[1])}</span></li>`).join("");$("pNt").textContent=p.nt}
+let drag=null;
+const ang=e=>{const b=WP.getBoundingClientRect();return Math.atan2(e.clientX-(b.left+b.width/2),-(e.clientY-(b.top+b.height/2)))*180/Math.PI};
+WP.addEventListener("pointerdown",e=>{WP.setPointerCapture(e.pointerId);const a=ang(e);drag={last:a,t:performance.now(),v:0};WP.classList.remove("spin")});
+WP.addEventListener("pointermove",e=>{if(!drag)return;const a=ang(e);let d=a-drag.last;if(d>180)d-=360;if(d<-180)d+=360;const n=performance.now();drag.v=d/Math.max(1,n-drag.t);drag.t=n;drag.last=a;setP(rotP+d,false)});
+const endP=()=>{if(!drag)return;const v=drag.v;drag=null;snapP(rotP+Math.max(-360,Math.min(360,v*220)))};
+WP.addEventListener("pointerup",endP);WP.addEventListener("pointercancel",endP);
+WP.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){snapP(rotP-STEP);e.preventDefault()}if(e.key==="ArrowLeft"){snapP(rotP+STEP);e.preventDefault()}});
+$("pPrev").addEventListener("click",()=>snapP(rotP+STEP));$("pNext").addEventListener("click",()=>snapP(rotP-STEP));
+
+/* ---------- settings ---------- */
+const openSet=on=>{$("mask").classList.toggle("on",on);$("sheet").classList.toggle("on",on)};
+$("openSet").addEventListener("click",()=>{$("sLv").checked=!st.lv1;$("sHol").checked=st.hol;openSet(true)});
+$("closeSet").addEventListener("click",()=>openSet(false));$("mask").addEventListener("click",()=>openSet(false));
+$("sLv").addEventListener("change",()=>{st.lv1=!$("sLv").checked;save();refresh()});
+$("sHol").addEventListener("change",()=>{st.hol=$("sHol").checked;save();refresh()});
+
+/* ---------- routing ---------- */
+const VIEWS=["look","today","plans"];let built=false;
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"look";
+  VIEWS.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
+  document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+  if(v==="today"){buildWheel($("wT"));renderToday()}
+  if(v==="plans"){buildWheel(WP);if(cur<0)setP(0,false);else showPlan(cur)}
+  window.scrollTo(0,0);
+}
+function refresh(){header();route();if(pickM!==null&&location.hash.slice(1)!=="today"&&location.hash.slice(1)!=="plans")renderResult()}
+window.addEventListener("hashchange",route);
+window.addEventListener("resize",()=>{const v=location.hash.slice(1);if(v==="today")buildWheel($("wT"));if(v==="plans")buildWheel(WP)});
+header();renderQuick();badge();route();
+}
+</script>
+</body>
+</html>
