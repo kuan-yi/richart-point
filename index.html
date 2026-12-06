@@ -456,7 +456,9 @@ App Store／Google Play 訂閱|蘋果訂閱,icloud|x|
 神腦|senao|tp|
 燦坤|tkec|tp|
 全國電子|elifemall|tp|
-美廉社|simple mart|tp|`;
+美廉社|simple mart|tp|
+EZTABLE（訂位、餐券）|eztable,訂位,餐券|base|eztable.com.tw,eztable.com
+inline 訂位|inline,訂位|base|inline.app`;
 const M=RAW.trim().split("\n").map(l=>{const[n,k,t,d]=l.split("|");return{n,k:(n+","+(k||"")).toLowerCase().split(",").filter(Boolean),t:new Set((t||"").split(" ").filter(Boolean)),d:(d||"").split(",").filter(Boolean)}});
 const PLANS=[
  {k:"chill",n:"Chill刷",r:"3.3–10%",eq:"10%／5%／3.3% 都已含一般消費 0.3%",c:"#8e2a2f",ch:[["10%","火鍋燒肉、酒吧、手搖飲咖啡（海底撈、屋馬、50嵐、得正、CAFE!N…）"],["5%","健身房、運動品牌（Nike、PUMA、HOKA…）、追星、Netflix、Pinkoi"],["3.3%","Apple 直營、DJI、蝦皮、酷澎、淘寶、Uber Eats"]],nt:"要在獨立店或官網消費；可用 LINE Pay，全盈+Pay 不適用。開放切換至 2026/12/31。"},
@@ -556,8 +558,7 @@ function advise(m){
   const pays=["tpay","card","line","qy"].map(p=>({p,...bestPlan(m,p,os)}));
   const by=Object.fromEntries(pays.map(x=>[x.p,x]));
   const tpKnown=t.has("tp")||t.has("cvs");
-  let cands=tpKnown?pays:pays.filter(x=>x.p!=="tpay");
-  cands=cands.filter(x=>x.p!=="qy"||x.r>by.line.r);
+  const cands=tpKnown?pays.filter(x=>x.p!=="qy"):pays.filter(x=>x.p==="card");
   const order={tpay:0,card:1,line:2,qy:3};
   const best=cands.slice().sort((a,b)=>b.r-a.r||order[a.p]-order[b.p])[0];
   return{t,os,by,best,tpKnown};
@@ -573,7 +574,8 @@ function renderResult(){
     h+=bigLine(hol?.02:.013,amt);
   }else if(best.r<=.003){
     h+=`<div class="steps"><div class="step"><span class="n">結果</span><span class="t">${best.r===0?"這筆<em>沒有回饋</em>":"這筆<em>沒有加碼</em>"}</span><span class="s">${best.r===0?"這樣付拿不到回饋。":"不在任何方案的名單裡，切哪個都只有一般消費 0.3%。"}${isHol()?"":" 週末或國定假日切假日刷有 2%。"}</span></div></div>`;
-    if(by.tpay.r>.003)h+=`<div class="tip">如果店家有 TWQR 貼紙：用台新Pay 付、今晚切 Pay著刷，有 ${pct(by.tpay.r)}。</div>`;
+    if(by.line.r>.003)h+=`<div class="tip">店家收 LINE Pay 的話：切 Pay著刷 有 ${pct(by.line.r)}。</div>`;
+    if(by.tpay.r>.003&&!(m>=0&&M[m].d.length))h+=`<div class="tip">店家有 TWQR 貼紙的話：用台新Pay 付、切 Pay著刷 有 ${pct(by.tpay.r)}。</div>`;
   }else{
     const sec=best.second&&best.second.r>.003&&best.second.r<best.r?`，或 ${best.second.n} ${pct(best.second.r)}`:best.second&&best.second.r===best.r?`，或 ${best.second.n}（一樣 ${pct(best.r)}）`:"";
     h+=`<div class="steps"><div class="step"><span class="n">① 現在</span><span class="t">用 <em>${PAYN[best.p]}</em> 付</span></div><div class="step"><span class="n">② 今晚</span><span class="t">切 <em>${best.n}</em></span><span class="s">23:59 前在 Richart Life App 切換${esc(sec)}</span></div></div>`;
@@ -582,6 +584,7 @@ function renderResult(){
   if(!t.has("x")&&!t.has("ins")&&!t.has("insm")){
     const badP=["card","line","tpay"].filter(p=>p!==best.p&&(p!=="tpay"||tpKnown)&&by[p].r<=.003);
     if(badP.length&&best.r>.003)h+=`<div class="warnl"><span>⚠</span><span>${esc(badP.map(p=>PAYN[p]).join("、"))}：<b>${badP.every(p=>by[p].r===0)?"沒有回饋":"只有 0.3%"}</b></span></div>`;
+    if(best.p==="card"&&by.line.r>best.r)h+=`<div class="tip">店家收 LINE Pay 的話：用 LINE Pay 付、今晚切 Pay著刷，有 ${pct(by.line.r)}。</div>`;
     if(!tpKnown&&!(m>=0&&M[m].d.length)&&!t.has("trip")&&by.tpay.r>best.r)h+=`<div class="tip">看到 TWQR 貼紙？打開 Richart Life App → 台新Pay 付款，切 Pay著刷 有 ${pct(by.tpay.r)}。</div>`;
     if(best.p==="tpay")h+=`<div class="tip">Richart Life App → 台新Pay，掃店家 QR Code 或出示付款碼。${t.has("dtp")?"超商單筆最高算 3,000 元。":""}</div>`;
     if(t.has("food")&&!t.has("c10")&&!t.has("c5"))h+=`<div class="tip">依店家刷卡登記的類別而定：百貨、飯店、酒吧裡的餐廳不算好饗刷。</div>`;
