@@ -582,9 +582,10 @@ function renderResult(){
     if(by.tpay.r>.003&&!(m>=0&&M[m].d.length))h+=`<div class="tip">店家有 TWQR 貼紙的話：用台新Pay 付、切 Pay著刷 有 ${pct(by.tpay.r)}。</div>`;
   }else{
     const sec=best.second&&best.second.r>.003&&best.second.r<best.r?`，或 ${best.second.n} ${pct(best.second.r)}`:best.second&&best.second.r===best.r?`，或 ${best.second.n}（一樣 ${pct(best.r)}）`:"";
-    h+=`<div class="steps"><div class="step"><span class="n">① 現在</span><span class="t">用 <em>${best.p==="card"?"刷卡":PAYN[best.p]}</em> 付</span>${best.p==="card"?`<span class="s">實體卡、Apple Pay、Google Pay 都一樣</span>`:""}</div><div class="step"><span class="n">② 今晚</span><span class="t">切 <em>${best.n}</em></span><span class="s">23:59 前在 Richart Life App 切換${esc(sec)}</span></div></div>`+openBtn();
+    h+=`<div class="steps"><div class="step"><span class="n">① 現在</span><span class="t">用 <em>${best.p==="card"?"刷卡":PAYN[best.p]}</em> 付</span>${best.p==="card"?`<span class="s">實體卡、Apple Pay、Google Pay 都一樣</span>`:""}</div><div class="step"><span class="n">② 今晚</span><span class="t">切 <em>${best.n}</em></span><span class="s">23:59 前在 Richart Life App 切換${esc(sec)}</span></div></div>`;
     h+=bigLine(best.r,amt);
   }
+  if(selPay==="tpay")h+=openBtn("打開 Richart Life 付款");
   if(!t.has("x")&&!t.has("ins")&&!t.has("insm")){
     const badP=["card","line","tpay"].filter(p=>p!==best.p&&(p!=="tpay"||tpKnown)&&by[p].r<=.003);
     if(badP.length&&best.r>.003)h+=`<div class="warnl"><span>⚠</span><span>${esc(badP.map(p=>PAYN[p]).join("、"))}：<b>${badP.every(p=>by[p].r===0)?"沒有回饋":"只有 0.3%"}</b></span></div>`;
@@ -599,7 +600,7 @@ function renderResult(){
   $("result").innerHTML=h;
 }
 const SC="開Richart",STORE="https://apps.apple.com/tw/app/id1185371908";
-function openBtn(){return`<div style="margin-top:12px;text-align:center"><button class="btn ghost openR" type="button">打開 Richart Life</button></div>`}
+function openBtn(label){return`<div style="margin-top:12px;text-align:center"><button class="btn ghost openR" type="button">${label||"打開 Richart Life 切換"}</button></div>`}
 document.addEventListener("click",e=>{
   if(!e.target.closest(".openR"))return;
   if(st.sc){location.href="shortcuts://run-shortcut?name="+encodeURIComponent(SC)}
