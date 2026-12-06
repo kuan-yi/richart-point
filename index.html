@@ -69,6 +69,7 @@ summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-item
 .cmp{width:100%;border-collapse:collapse;margin-top:6px}
 .cmp td{padding:6px 0;border-bottom:1px solid var(--line)}
 .cmp td:last-child{text-align:right;font-family:"Bodoni Moda","Noto Serif CJK TC",serif;font-size:15px;white-space:nowrap}
+.pays{display:grid;gap:6px;margin-top:6px}.pay{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:1.5px solid var(--line);background:#fff;padding:10px 12px;min-height:48px;font-size:14px}.pay small{display:block;font-size:11px;color:var(--mute)}.pay .pv{font-family:"Bodoni Moda","Noto Serif CJK TC",serif;font-size:15px;white-space:nowrap}.pay.on{border-color:var(--red);background:var(--tint)}.pay.on .pv{color:var(--red)}
 .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}
 .ft .msg{font-size:12px;color:var(--red)}
 .btn{min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:700;white-space:nowrap}
@@ -522,7 +523,7 @@ $("foot").textContent=`規則與店家整理自台新銀行 Richart 卡 ${SRC} �
 const POP=["7-ELEVEN","全家","麥當勞（小額支付不算好饗刷）","蝦皮","momo購物","萬家福（原家樂福）","高鐵（官網、App、窗口）","Uber Eats"];
 const CATS=[["超商",x=>x.t.has("cvs")],["餐廳",null,"其他餐廳、小吃（能刷卡）"],["網購",x=>x.t.has("net")||x.t.has("c33")],["交通加油",x=>x.t.has("day")&&/鐵|車|Uber|Bolt|LINE GO|Yoxi|油|電|停車|Autopass|EVOASIS|EVALUE|USPACE/.test(x.n)],["百貨居家",x=>x.t.has("big")],["海外旅遊",null,"其他海外消費（外幣）"],["飲料咖啡",x=>/飲料|咖啡/.test(x.k.join(","))],["保費",x=>x.t.has("ins")||x.t.has("insm")]];
 const idxByName=n=>M.findIndex(x=>x.n===n);
-let pickM=null,pickName="";
+let pickM=null,pickName="",selPay=null;
 function renderQuick(){
   const rec=(st.recent.length?st.recent:POP).map(idxByName).filter(i=>i>=0);
   $("recent").innerHTML=rec.map(i=>`<button class="chip" data-m="${i}">${esc(M[i].n.replace(/（.*）/,""))}</button>`).join("");
@@ -548,7 +549,7 @@ document.addEventListener("click",e=>{
   const c=e.target.closest("[data-c]");if(c){const cat=CATS[+c.dataset.c];if(cat[2])return choose(idxByName(cat[2]));$("quick").hidden=true;$("q").value=cat[0];showSug(M.map((m,i)=>cat[1](m)?i:-1).filter(i=>i>=0).slice(0,24));}
 });
 function choose(i,name){
-  pickM=i;pickName=i>=0?M[i].n:(name||"其他店家");
+  pickM=i;pickName=i>=0?M[i].n:(name||"其他店家");selPay=null;
   $("q").value=pickName.replace(/（.*）/,"");$("sug").innerHTML="";$("quick").hidden=true;
   renderResult();
 }
@@ -565,6 +566,7 @@ function advise(m){
 }
 function renderResult(){
   const m=pickM,{t,by,best,tpKnown}=advise(m),amt=Math.round(+$("amt").value||0);
+  if(!selPay)selPay=(t.has("x")||t.has("ins")||t.has("insm"))?"card":best.p;
   let h=`<div class="tear"><i></i><i></i></div>`;
   if(t.has("x")){
     h+=`<div class="steps"><div class="step"><span class="n">結果</span><span class="t">這筆<em>沒有回饋</em></span><span class="s">${esc(pickName)} 屬於台新公告的不回饋項目，切哪個方案都一樣。</span></div></div>`;
@@ -578,7 +580,7 @@ function renderResult(){
     if(by.tpay.r>.003&&!(m>=0&&M[m].d.length))h+=`<div class="tip">店家有 TWQR 貼紙的話：用台新Pay 付、切 Pay著刷 有 ${pct(by.tpay.r)}。</div>`;
   }else{
     const sec=best.second&&best.second.r>.003&&best.second.r<best.r?`，或 ${best.second.n} ${pct(best.second.r)}`:best.second&&best.second.r===best.r?`，或 ${best.second.n}（一樣 ${pct(best.r)}）`:"";
-    h+=`<div class="steps"><div class="step"><span class="n">① 現在</span><span class="t">用 <em>${PAYN[best.p]}</em> 付</span></div><div class="step"><span class="n">② 今晚</span><span class="t">切 <em>${best.n}</em></span><span class="s">23:59 前在 Richart Life App 切換${esc(sec)}</span></div></div>`;
+    h+=`<div class="steps"><div class="step"><span class="n">① 現在</span><span class="t">用 <em>${best.p==="card"?"刷卡":PAYN[best.p]}</em> 付</span>${best.p==="card"?`<span class="s">實體卡、Apple Pay、Google Pay 都一樣</span>`:""}</div><div class="step"><span class="n">② 今晚</span><span class="t">切 <em>${best.n}</em></span><span class="s">23:59 前在 Richart Life App 切換${esc(sec)}</span></div></div>`;
     h+=bigLine(best.r,amt);
   }
   if(!t.has("x")&&!t.has("ins")&&!t.has("insm")){
@@ -589,18 +591,19 @@ function renderResult(){
     if(best.p==="tpay")h+=`<div class="tip">Richart Life App → 台新Pay，掃店家 QR Code 或出示付款碼。${t.has("dtp")?"超商單筆最高算 3,000 元。":""}</div>`;
     if(t.has("food")&&!t.has("c10")&&!t.has("c5"))h+=`<div class="tip">依店家刷卡登記的類別而定：百貨、飯店、酒吧裡的餐廳不算好饗刷。</div>`;
     if(t.has("trip")&&/訂房|Agoda|Booking|Airbnb|Hotels|Expedia|Trip|Klook|KKday/.test(pickName))h+=`<div class="tip">訂房以帳單上的交易日為準，延遲入帳的那天也要切玩旅刷。</div>`;
-    h+=`<details><summary>看每種付款方式 ▾</summary><table class="cmp">${["tpay","card","line","qy"].map(p=>`<tr><td>${PAYN[p]}${p==="tpay"&&!tpKnown?"（店家要有 TWQR）":""}</td><td>${by[p].r?esc(by[p].n)+" "+pct(by[p].r):"沒有回饋"}</td></tr>`).join("")}</table></details>`;
+    h+=`<div class="lbl" style="margin-top:16px">你會用哪種付？點一下，加入今天時照這個記</div><div class="pays">${["tpay","card","line","qy"].map(p=>{const v=by[p];const cond=p!=="card"&&!tpKnown?(p==="tpay"?"店家要有 TWQR":"店家要有收"):"";return`<button class="pay${p===selPay?" on":""}" data-pay="${p}"><span>${PAYN[p]}${cond?`<small>${cond}</small>`:""}</span><span class="pv">${v.r?esc(v.n)+" "+pct(v.r):"沒有回饋"}</span></button>`}).join("")}</div>`;
   }
   h+=`<div class="ft"><span class="msg" id="addMsg"></span><button class="btn" id="addBtn">＋ 加入今天</button></div>`;
   $("result").innerHTML=h;
 }
 function bigLine(r,amt){return`<div class="big"><b>${pct(r)}</b><span>${amt?`約 ${Math.floor(amt*r).toLocaleString()} 點`:"填金額可算點數"}</span></div>`}
 $("result").addEventListener("click",e=>{
+  const pb=e.target.closest("[data-pay]");if(pb){selPay=pb.dataset.pay;renderResult();return}
   if(!e.target.closest("#addBtn"))return;
   const amt=Math.round(+$("amt").value||0);
   if(!amt){$("addMsg").textContent="先填金額";$("amt").focus();return}
-  const {best,t}=advise(pickM);
-  const pay=t.has("x")?"card":(t.has("ins")||t.has("insm"))?"card":best.p;
+  const {t}=advise(pickM);
+  const pay=selPay||"card";
   st.items.push({m:pickM,name:pickName,amt,pay,os:t.has("trip")});
   if(pickM>=0){st.recent=[M[pickM].n,...st.recent.filter(n=>n!==M[pickM].n)].slice(0,8)}
   save();badge();
@@ -611,7 +614,7 @@ $("result").addEventListener("click",e=>{
 /* ---------- wheels ---------- */
 function buildWheel(el){
   el.querySelector(".seg").style.background=`conic-gradient(from ${-STEP/2}deg,${plans.map((p,i)=>`${p.c} ${i*STEP}deg ${(i+1)*STEP}deg`).join(",")})`;
-  const r=el.getBoundingClientRect().width||280;
+  const r=el.offsetWidth||280;
   el.querySelector(".lbs").innerHTML=plans.map((p,i)=>`<div style="position:absolute;left:50%;top:0;width:1px;height:50%;background:rgba(255,255,255,.35);transform-origin:50% 100%;transform:rotate(${i*STEP+STEP/2}deg)"></div><div class="sl" style="transform:rotate(${i*STEP}deg)"><span style="top:${-r*.39}px">${p.n}</span></div>`).join("");
 }
 const idxOf=r=>((Math.round(-r/STEP)%N)+N)%N;
