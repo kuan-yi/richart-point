@@ -73,6 +73,7 @@ summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-item
 .ft{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}
 .ft .msg{font-size:12px;color:var(--red)}
 .btn{min-height:46px;padding:0 20px;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:700;white-space:nowrap}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.acts .btn{display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 10px}
 .btn.ghost{background:none;border:1.5px solid var(--ink);color:var(--ink)}
 .it{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
 .it small{display:block;font-size:11px;color:var(--mute)}
@@ -80,7 +81,7 @@ summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-item
 .psel{display:block;font-size:12px;color:var(--mute)}.psel select{font:12px "Noto Sans TC",sans-serif;color:var(--red);border:0;border-bottom:1px dashed var(--red);background:none;padding:2px 0;-webkit-appearance:none;appearance:none}
 .x{border:0;background:none;font-size:20px;color:var(--mute);width:40px;height:40px}
 .tot{display:flex;justify-content:space-between;font-weight:700;margin-top:10px}
-.stage{position:relative;width:min(280px,82vw);aspect-ratio:1;margin:8px auto 0}
+.stage{position:relative;width:min(280px,82vw);aspect-ratio:1;margin:34px auto 0}
 .ptr{position:absolute;left:50%;top:-12px;margin-left:-8px;width:16px;height:22px;z-index:5}
 .wheel{position:absolute;inset:0;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 6px var(--paper),0 0 0 7px #d8cbc8,0 12px 24px rgba(60,20,20,.25)}
 .wheel.spin{transition:transform .9s cubic-bezier(.15,.85,.25,1)}
@@ -88,7 +89,11 @@ summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-item
 .sl{position:absolute;left:50%;top:50%;width:0;height:0}
 .sl span{position:absolute;left:-44px;width:88px;text-align:center;color:#fff;font:700 13px/1.2 "Noto Sans TC",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.3)}
 .hub{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--paper);box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:4;display:grid;place-items:center;pointer-events:none}
-.res{text-align:center;margin-top:16px}
+.res{text-align:center;margin-top:22px}
+.stamp{display:inline-block;min-width:72%;padding:18px 22px 16px;border:2px solid var(--red);outline:1px solid var(--red);outline-offset:4px;transform:rotate(-1.5deg);color:var(--red)}
+.stamp .k{font-size:12px;letter-spacing:.3em}
+.stamp .t{font:900 44px/1.15 "Noto Serif TC","Noto Serif CJK TC",serif;margin:4px 0 6px}
+.stamp .s{font-size:13px;color:var(--ink)}.stamp .s b{font:500 22px "Bodoni Moda","Noto Serif CJK TC",serif;color:var(--red)}
 .res .t{font:900 30px/1.2 "Noto Serif TC","Noto Serif CJK TC",serif;color:var(--red)}
 .res .s{font-size:14px}
 .bars{display:grid;gap:7px;margin-top:6px}
@@ -159,10 +164,10 @@ summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-item
       <svg class="seal" aria-hidden="true"><use href="#seal"/></svg>
       <h1 class="h1">今天切哪個</h1>
       <div class="lbl" id="cd"></div>
-      <div class="stage"><svg class="ptr" viewBox="0 0 16 22" aria-hidden="true"><path d="M8 22 L0 4 Q0 0 4 0 L12 0 Q16 0 16 4 Z" fill="#9e1b22"/></svg><div class="wheel spin" id="wT"><div class="seg"></div><div class="lbs"></div></div><div class="hub"><svg width="30" height="30" aria-hidden="true"><use href="#seal"/></svg></div></div>
       <div class="res" id="tRes"></div>
+      <div class="acts"><a class="btn ghost" href="https://lin.ee/YxmLKQh" target="_blank" rel="noopener">刷卡通知</a><button class="btn ghost openR" type="button">切換方案</button></div>
       <div class="tear"><i></i><i></i></div>
-      <div class="pn"><span class="lbl">今天的收據</span><a class="chip" href="https://lin.ee/YxmLKQh" target="_blank" rel="noopener">看台新 LINE 刷卡通知 ↗</a></div>
+      <div class="lbl">今天的收據</div>
       <div id="items"></div>
       <div class="tot" id="tot"></div>
       <div class="tear"><i></i><i></i></div>
@@ -640,13 +645,11 @@ function renderToday(){
   const max=Math.max(...tot.map(x=>x.v)),base=st.items.reduce((s,it)=>s+Math.floor(it.amt*(M[it.m]&&M[it.m].t.has("x")?0:.003)),0);
   const best=tot.find(x=>x.v===max),ties=tot.filter(x=>x.v===max);
   $("bars").innerHTML=tot.map(x=>`<div class="bar${st.items.length&&x.v===max&&max>base?" best":""}"><span>${x.n}</span><span class="tr"><i style="width:${max?Math.round(x.v/max*100):0}%"></i></span><span class="v">${x.v} 點</span></div>`).join("");
-  if(!st.items.length){$("tRes").innerHTML=`<div class="s">加入消費後，轉盤會停在最划算的方案</div>`;$("miss").textContent="";return}
-  if(max<=base){$("tRes").innerHTML=`<div class="t">切哪個都一樣</div><div class="s">今天的消費都沒有加碼，約 ${max} 點</div>`;$("miss").textContent="";return}
-  $("tRes").innerHTML=`<div class="t">切 ${esc(best.n)}</div><div class="s">約 ${max.toLocaleString()} 點${ties.length>1?"・一樣划算："+ties.filter(x=>x!==best).map(x=>x.n).join("、"):""}</div>${openBtn()}`;
+  if(!st.items.length){$("tRes").innerHTML=`<div class="stamp"><div class="k">今天切</div><div class="t">—</div><div class="s">到「查一筆」查完按「加入今天」</div></div>`;$("miss").textContent="";return}
+  if(max<=base){$("tRes").innerHTML=`<div class="stamp"><div class="k">今天切</div><div class="t">哪個都一樣</div><div class="s">今天的消費都沒有加碼・約 ${max} 點</div></div>`;$("miss").textContent="";return}
+  $("tRes").innerHTML=`<div class="stamp"><div class="k">今天切</div><div class="t">${esc(best.n)}</div><div class="s">約 <b>${max.toLocaleString()}</b> 點${ties.length>1?"・一樣划算："+ties.filter(x=>x!==best).map(x=>x.n).join("、"):""}</div></div>`;
   const lose=st.items.filter(it=>rate(best.k,it.m,it.pay,it.os).r<=.003&&plans.some(p=>rate(p.k,it.m,it.pay,it.os).r>.003));
   $("miss").textContent=lose.length?`切 ${best.n} 時，這幾筆只有 0.3% 或沒有回饋：${lose.map(it=>it.name.replace(/（.*）/,"")).join("、")}。一天只能切一個方案，這是整天加總後最多點的選擇。`:"";
-  let target=-best.i*STEP;while(target>rotT)target-=360;while(target<rotT-360)target+=360;rotT=target;
-  $("wT").style.transform=`rotate(${rotT}deg)`;
 }
 $("items").addEventListener("change",e=>{const sl=e.target.closest("[data-pi]");if(!sl)return;st.items[+sl.dataset.pi].pay=sl.value;save();renderToday()});
 $("items").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;st.items.splice(+b.dataset.del,1);save();badge();renderToday()});
@@ -679,13 +682,13 @@ function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"look";
   VIEWS.forEach(x=>$("v-"+x).classList.toggle("on",x===v));
   document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
-  if(v==="today"){buildWheel($("wT"));renderToday()}
+  if(v==="today")renderToday()
   if(v==="plans"){buildWheel(WP);if(cur<0)setP(0,false);else showPlan(cur)}
   window.scrollTo(0,0);
 }
 function refresh(){header();route();if(pickM!==null&&location.hash.slice(1)!=="today"&&location.hash.slice(1)!=="plans")renderResult()}
 window.addEventListener("hashchange",route);
-window.addEventListener("resize",()=>{const v=location.hash.slice(1);if(v==="today")buildWheel($("wT"));if(v==="plans")buildWheel(WP)});
+window.addEventListener("resize",()=>{if(location.hash.slice(1)==="plans")buildWheel(WP)});
 header();renderQuick();badge();route();
 }
 </script>
